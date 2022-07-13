@@ -565,3 +565,72 @@ MainFoodViewModelInput <|.. MainFoodViewModel : confirms to
 MainFoodViewModelOutput <|.. MainFoodViewModel : confirms to
 MainFoodViewModel <|.. DefaultMainFoodViewModel : confirms to
 DefaultMainFoodViewModel <- DefaultMainFoodUseCase : association
+
+
+
+class "AppFlowCoordinator" as AppFlowCoordinator << (C, DarkSeaGreen) >> { 
+  ~navigationController : UINavigationController
+  -appDIContainer : AppDIContainer
+  ~init(navigationController:appDIContainer:)
+  ~start() 
+}
+class "AppDIContainer" as AppDIContainer << (C, DarkSeaGreen) >> { 
+  -apiNetworkService
+  -toaster
+  -imageCacher
+  ~makeSceneDIContainer() 
+}
+class "SceneDIContainer" as SceneDIContainer << (C, DarkSeaGreen) >> { 
+  -dependencies : Dependencies
+  ~init(dependencies:)
+  ~makeBanChanRepository()
+  ~makeFoodImagesRepository()
+  ~makeMainFoodViewFlowCoordinator(navigationController:)
+  ~makeMainFoodUseCase()
+  ~makeMainFoodViewModel(action:)
+  ~makeMainFoodViewController(actions:)
+  ~makeDetailFoodUseCase(detailHash:)
+  ~makeDetailFoodViewModel(action:prepare:)
+  ~makeDetailFoodViewController(actions:prepare:) 
+}
+class "SceneDelegate" as SceneDelegate << (C, DarkSeaGreen) >> { 
+  ~window : UIWindow?
+  ~appDiContainer
+  ~appFlowCoordinator : AppFlowCoordinator?
+  ~scene(_:willConnectTo:options:) 
+}
+class "ImageCacher" as ImageCacher << (C, DarkSeaGreen) >> { 
+  ~{static} shared
+  -init()
+  ~container 
+}
+class "Cacher" as Cacher << (P, GoldenRod) protocol >> { 
+  ~container : NSCache<NSString, T>
+  ~setCache(with:id:)
+  ~getCache(id:) 
+}
+class "MainFoodViewFlowCoordinatorDependencies" as MainFoodViewFlowCoordinatorDependencies << (P, GoldenRod) protocol >> { 
+  ~makeMainFoodViewController(actions:)
+  ~makeDetailFoodViewController(actions:prepare:) 
+}
+
+class "Toaster" as Toaster << (C, DarkSeaGreen) >> { 
+  ~showUpWith(text:to:) 
+}
+
+
+
+
+
+SceneDelegate <-down AppDIContainer : association
+SceneDelegate <-down AppFlowCoordinator : association
+
+AppDIContainer <-down SceneDIContainer: dependency
+
+
+AppDIContainer <-down Toaster : assiciation
+AppDIContainer <-down ImageCacher : assiciation
+
+MainFoodViewFlowCoordinatorDependencies <|-- SceneDIContainer : inherits
+
+Cacher <|-- ImageCacher : inherits
