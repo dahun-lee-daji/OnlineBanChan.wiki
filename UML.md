@@ -319,3 +319,249 @@ DefaultMainFoodViewModel <.. DefaultMainFoodViewModel13 : ext
 
 @enduml
 ```
+
+
+class "MainFoodViewController" as MainFoodViewController << (C, DarkSeaGreen) >> { 
+  ~mainFoodTableView : UITableView!
+  ~disposeBag
+  -viewModel : MainFoodViewModel!
+  ~viewDidLoad()
+  ~{static} create(with:)
+  -setupView()
+  -bind()
+  -setTableViewCell() 
+}
+class "StoryboardInitiating" as StoryboardInitiating << (P, GoldenRod) protocol >> { 
+  ~{static} defaultFileName : String
+  ~{static} instantiateViewController(_:) 
+}
+class "DetailFoodViewController" as DetailFoodViewController << (C, DarkSeaGreen) >> { 
+  ~imagePagingScrollView : UIScrollView!
+  ~imagePageController : UIPageControl!
+  ~productNameLabel : UILabel!
+  ~productDescriptionLabel : UILabel!
+  ~productPrice : UILabel!
+  ~eventBadgeStackView : UIStackView!
+  ~deliveryFeeLabel : UILabel!
+  ~deliveryInfoLabel : UILabel!
+  ~pointLabel : UILabel!
+  ~foodDescImageStackView : UIStackView!
+  ~quantityStepper : UIStepper!
+  ~quantityCountLabel : UILabel!
+  ~totalPriceLabel : UILabel!
+  ~orderButton : UIButton!
+  -disposeBag
+  -viewModel : DetailFoodViewModel!
+  ~viewDidLoad()
+  ~{static} create(with:)
+  ~bind()
+  -addContentScrollView(image:) 
+}
+class "MainFoodViewFlowCoordinator" as MainFoodViewFlowCoordinator << (C, DarkSeaGreen) >> { 
+  -navigationController : UINavigationController?
+  -dependencies : MainFoodViewFlowCoordinatorDependencies
+  -toaster : Toaster
+  ~init(navigationController:dependencies:toaster:)
+  ~start()
+  -pushFoodDetailView(prepare:)
+  -presentAlert(bool:)
+  -showToast(text:) 
+}
+
+DetailFoodViewController <-down MainFoodViewFlowCoordinator : present
+MainFoodViewController <-down MainFoodViewFlowCoordinator : present
+StoryboardInitiating <|--down DetailFoodViewController : inherits
+StoryboardInitiating <|--down MainFoodViewController : inherits
+
+
+
+class "DefaultBanChanRepository" as DefaultBanChanRepository << (C, DarkSeaGreen) >> { 
+  ~networkService : NetworkService
+  ~init(networkService:)
+  ~fetchBestSection()
+  ~fetchIndividualSection(api:)
+  ~fetchFoodDetail(hashId:) 
+}
+class "DefaultFoodImagesRepository" as DefaultFoodImagesRepository << (C, DarkSeaGreen) >> { 
+  ~networkService : NetworkService
+  ~imageCacher : ImageCacher
+  ~init(networkService:imageCacher:)
+  ~fetchFoodImage(with:)
+  -setCache(data:id:)
+  -getCache(id:) 
+}
+class "BanChanRepository" as BanChanRepository << (P, GoldenRod) protocol >> { 
+  ~fetchBestSection()
+  ~fetchIndividualSection(api:)
+  ~fetchFoodDetail(hashId:) 
+}
+class "Repository" as Repository << (P, GoldenRod) protocol >> { 
+  ~networkService : NetworkService 
+}
+class "FoodImagesRepository" as FoodImagesRepository << (P, GoldenRod) protocol >> { 
+  ~fetchFoodImage(with:) 
+}
+
+FoodImagesRepository <|-- DefaultFoodImagesRepository : inherits
+BanChanRepository <|-- DefaultBanChanRepository : inherits
+Repository <|.. BanChanRepository : inherits
+Repository <|.. FoodImagesRepository : confirms to
+
+
+
+class "NetworkService" as NetworkService << (P, GoldenRod) protocol >> { 
+  ~request(with:)
+  ~request(with:) 
+}
+class "DefaultNetworkService" as DefaultNetworkService << (C, DarkSeaGreen) >> { 
+  ~networkRequester : NetworkRequesting
+  ~init(requester:)
+  ~request(with:)
+  ~request(with:) 
+}
+class "NetworkRequesting" as NetworkRequesting << (P, GoldenRod) protocol >> { 
+  ~get(url:session:)
+  ~getWithoutDecode(url:session:) 
+}
+class "DefaultNetworkRequester" as DefaultNetworkRequester << (C, DarkSeaGreen) >> { 
+  ~get(url:session:)
+  ~getWithoutDecode(url:session:) 
+}
+class "EndPoint" as EndPoint << (S, SkyBlue) struct >> { 
+  ~scheme : String
+  ~host : String
+  ~path : String
+  ~method : HTTPMethod
+  ~init(scheme:host:apiPath:httpMethod:)
+  ~asURL() 
+}
+
+class "APIEndPoint" as APIEndPoint << (S, SkyBlue) struct >> { 
+  ~{static} getSectionsEndPoint(api:)
+  ~{static} getFoodDetailEndPoint(hash:) 
+}
+
+
+EndPoint <-down APIEndPoint : dependency
+
+AppDIContainer <-down DefaultNetworkService : assiciation
+DefaultNetworkService <-down DefaultNetworkRequester : association
+DefaultNetworkService <-down EndPoint: dependency
+
+NetworkService <|.. DefaultNetworkService : confirms to
+NetworkRequesting <|.. DefaultNetworkRequester : confirms to
+
+
+
+
+
+
+class "DetailFoodUseCase" as DetailFoodUseCase << (P, GoldenRod) protocol >> { 
+  ~fetchDetail()
+  ~fetchFoodImage(imageString:)
+  ~mockOrder(orderCount:) 
+}
+class "DefaultDetailFoodUseCase" as DefaultDetailFoodUseCase << (C, DarkSeaGreen) >> { 
+  -banchanRepository : BanChanRepository
+  -foodImageRepository : FoodImagesRepository
+  -detailHash : String
+  ~init(banchanRepository:foodImageRepository:detailHash:)
+  ~fetchDetail()
+  ~fetchFoodImage(imageString:)
+  ~mockOrder(orderCount:) 
+}
+class "MainFoodUseCase" as MainFoodUseCase << (P, GoldenRod) protocol >> { 
+  ~fetchBestSections()
+  ~fetchIndividualSection(api:)
+  ~fetchFoodImage(imageString:) 
+}
+class "DefaultMainFoodUseCase" as DefaultMainFoodUseCase << (C, DarkSeaGreen) >> { 
+  -banchanRepository : BanChanRepository
+  -foodImageRepository : FoodImagesRepository
+  ~init(banchanRepository:foodImageRepository:)
+  ~fetchBestSections()
+  ~fetchFoodImage(imageString:)
+  ~fetchIndividualSection(api:) 
+}
+class "DetailFoodViewModelActions" as DetailFoodViewModelActions << (S, SkyBlue) struct >> { 
+  ~presentAlert : (Bool) -> Void 
+}
+class "DetailFoodViewModelInput" as DetailFoodViewModelInput << (P, GoldenRod) protocol >> { 
+  ~touchOrderButton() 
+}
+class "DetailFoodViewModelOutput" as DetailFoodViewModelOutput << (P, GoldenRod) protocol >> { 
+  ~productName : Observable<String>
+  ~eventBadge : Observable<[String]>
+  ~detailDescImage : Observable<Data>
+  ~thumbnailImage : Observable<Data>
+  ~itemCountToPurchase : BehaviorSubject<Int>
+  ~totalPriceToDisplay : BehaviorSubject<String>
+  ~productDescription : Observable<String>
+  ~foodPrices : Observable<[String]>
+  ~deliveryFee : Observable<String>
+  ~deliveryInfo : Observable<String>
+  ~pointToEarn : Observable<String> 
+}
+class "DetailFoodViewModel" as DetailFoodViewModel << (P, GoldenRod) protocol >> {  
+}
+class "DefaultDetailFoodViewModel" as DefaultDetailFoodViewModel << (C, DarkSeaGreen) >> { 
+  -disposeBag
+  -detailFoodUseCase : DetailFoodUseCase
+  -actions : DetailFoodViewModelActions?
+  -itemPrice : Int
+  -loadedData : BehaviorSubject<FoodDetail>
+  ~productName : Observable<String>
+  ~eventBadge : Observable<[String]>
+  ~detailDescImage : Observable<Data>
+  ~thumbnailImage : Observable<Data>
+  ~productDescription : Observable<String>
+  ~foodPrices : Observable<[String]>
+  ~deliveryFee : Observable<String>
+  ~deliveryInfo : Observable<String>
+  ~pointToEarn : Observable<String>
+  ~itemCountToPurchase : BehaviorSubject<Int>
+  ~totalPriceToDisplay : BehaviorSubject<String>
+  ~init(detailFoodUseCase:actions:prepare:)
+  -loadData()
+  -totalPriceBind() 
+}
+class "MainFoodViewModelActions" as MainFoodViewModelActions << (S, SkyBlue) struct >> { 
+  ~pushFoodDetailView : (DetailPreparation) -> Void
+  ~showToast : (String) -> Void 
+}
+class "MainFoodViewModelInput" as MainFoodViewModelInput << (P, GoldenRod) protocol >> { 
+  ~didSelect(item:)
+  ~sectionTouched(sectionName:sectionItemCount:) 
+}
+class "MainFoodViewModelOutput" as MainFoodViewModelOutput << (P, GoldenRod) protocol >> { 
+  ~sceneTitle : String
+  ~mainSectionRelay : BehaviorRelay<[MainSection]>
+  ~dataSource : RxTableViewSectionedAnimatedDataSource<MainSection>
+  ~sectionData : [MainSection] 
+}
+class "MainFoodViewModel" as MainFoodViewModel << (P, GoldenRod) protocol >> {  
+}
+class "DefaultMainFoodViewModel" as DefaultMainFoodViewModel << (C, DarkSeaGreen) >> { 
+  -disposeBag
+  -mainFoodUseCase : MainFoodUseCase
+  -actions : MainFoodViewModelActions?
+  ~mainSectionRelay : BehaviorRelay<[MainSection]>
+  ~sceneTitle : String
+  ~dataSource : RxTableViewSectionedAnimatedDataSource<MainSection>
+  ~sectionData : [MainSection]
+  ~init(mainFoodUseCase:actions:)
+  -loadData() 
+}
+
+DetailFoodUseCase <|.. DefaultDetailFoodUseCase : confirms to
+MainFoodUseCase <|.. DefaultMainFoodUseCase : confirms to
+
+DetailFoodViewModelInput <|.. DetailFoodViewModel : confirms to
+DetailFoodViewModelOutput <|.. DetailFoodViewModel : confirms to
+DetailFoodViewModel <|.. DefaultDetailFoodViewModel : confirms to
+DefaultDetailFoodViewModel <- DefaultDetailFoodUseCase : association 
+
+MainFoodViewModelInput <|.. MainFoodViewModel : confirms to
+MainFoodViewModelOutput <|.. MainFoodViewModel : confirms to
+MainFoodViewModel <|.. DefaultMainFoodViewModel : confirms to
+DefaultMainFoodViewModel <- DefaultMainFoodUseCase : association
